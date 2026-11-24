@@ -70,6 +70,7 @@ Use the stock rescue tool, or flash your backup of `boot_a`, `super`, `dtbo`, `v
 - Installation erases all data, voids the warranty and can leave the device unbootable.
 - Provided as is, without warranty of any kind. Use at your own risk.
 - No Steam client, Proton or other proprietary Valve binaries are included; obtaining and licensing them is the user's responsibility.
+- Prerequisite: an unlocked bootloader (unlocking wipes the device, may void the warranty, and needs an unlock file requested from the vendor's service). Do not flash a locked device.
 
 ## Acknowledgements
 
