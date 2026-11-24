@@ -1,0 +1,5 @@
+# keep build artefacts and local checkouts out
+*.img
+*.ko
+out/
+work/
