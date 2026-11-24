@@ -1,79 +1,83 @@
-# Armada on the Lenovo Legion Y700 (2022, TB-9707F) — experimental
+# TB-9707F Armada
 
-This is an **unofficial, experimental** port of [Armada](https://github.com/armada-os/armada)
-to the **Lenovo Legion Y700 (2022), model TB-9707F** (Qualcomm Snapdragon 870, SM8250-AC).
-It is not supported by the Armada project: report problems here, not upstream.
+[中文](README.md) | [English](README.en.md)
+
+联想拯救者 Y700（2022，TB-9707F，SM8250-AC）的游戏会话移植层。
+上游：[armada-os](https://github.com/armada-os/armada)（SteamOS 风格 ARM 掌机发行版）。
 
 > [!WARNING]
-> **This is bring-up, not an installable image yet.** There are no release images in this
-> repo. The upstream half is the mainline kernel in [`../kernel/`](../kernel/README.md) and
-> the Ubuntu userspace in [`../rootfs-ubuntu/`](../rootfs-ubuntu/README.md); this repo only
-> collects what is needed to put a SteamOS-like session on top of them.
-> Keep the stock-Android backup in `<your own stock backup>` — it is the only way back.
+> 目前是 bring-up，**本仓没有可刷镜像**。平台半边在 [TB-9707F_Mainline](https://github.com/ShioUmiusi/TB-9707F_Mainline) 与 [TB-9707F_Ubuntu](https://github.com/ShioUmiusi/TB-9707F_Ubuntu)。
+> 刷机前必须自行备份原厂 Android 镜像。
 
-## Status
+## 状态
 
-Hardware state comes from the mainline bring-up on this board (see `../docs/STATE.md` and
-`../kernel/README.md`). "Works" means verified on the device under mainline Linux + Ubuntu;
-it does **not** mean verified inside Armada yet.
+硬件状态来自主线 bring-up，**不含** Armada 内的验证。
 
-| Feature | Status |
-| --- | --- |
-| Display, 1600×2560, 120 Hz, landscape | ✅ |
-| Adaptive brightness (ALS) | ✅ |
-| Touchscreen | ✅ |
-| GPU (Adreno 650, Turnip/Freedreno) | ✅ |
-| Hardware video decoding | ✅ |
-| Speakers, headphone jack, microphone | ✅ |
-| Vibration motors (2× AW8697) | ✅ |
-| Wi-Fi, Bluetooth | ✅ |
-| Sensors (accelerometer, gyroscope, light) | ✅ |
-| Rear camera: OV13B10 + GT9768 VCM via libcamera (image quality not tuned) | ✅ |
-| Front camera (S5K4H7) | ❌ no mainline driver yet |
-| USB-C DisplayPort Alt Mode | ⚠️ untested |
-| Charging above ~27 W (SMB1396 2:1 charge pump) | ❌ no mainline driver yet; see below |
-| Steam / gamescope session on this board | ❌ not started |
+| 项目 | 状态 |
+|---|---|
+| 显示 1600×2560@120、环境光亮度 | 可用 |
+| 触摸 | 可用 |
+| GPU（Adreno 650，Turnip） | 可用 |
+| 视频硬解 | 可用 |
+| 音频：扬声器、耳机孔、麦克风 | 可用 |
+| 震动（2× AW8697） | 可用 |
+| Wi-Fi、蓝牙 | 可用 |
+| 传感器（加速度、陀螺、光感） | 可用 |
+| 后摄 OV13B10 + GT9768 VCM（libcamera） | 可用（画质未调） |
+| 前摄 S5K4H7 | 无主线驱动 |
+| USB-C DP Alt Mode | 未测 |
+| 快充（SMB1396 电荷泵） | 无驱动；充电约 9 V / 1 A |
+| Steam / gamescope 会话 | 未开工 |
 
-### Charging and heat
+## 交付边界
 
-The board charges at ~9 V / 1 A through the PM8150B alone (10–11 W usable). Full-speed
-charging needs the **SMB1396** charge pump, which has no mainline driver: 3 A for 6 s already
-hits the 45 °C charger wall. Until that driver exists, a session that draws 15 W while
-plugged in will drain faster than it charges. Chain model and evidence:
-`../docs/04-hardware/charge-pump-chain.md`.
+| 本仓提供 | 本仓不提供 |
+|---|---|
+| 内核 `Image` + `y700-dtb` | Steam 客户端、SteamOS 镜像 |
+| 刷机脚本与回滚说明 | Proton / FEX 运行库二进制 |
+| 组件补丁与版本锚点（`PATCHES.md`） | armada 的 bootc / UEFI / OpenABL / dtbloader 交付机制 |
+| 会话层 bring-up 文档 | 任何 Valve 专有组件 |
 
-The panel is an EDID-less internal panel, so gamescope needs Armada's EDID-synthesis patches
-(`packages/gamescope/patches/0002`, `0003`) — without them there is no display mode list to
-pick from.
+最后一步（安装会话层与 Steam）由用户自行完成。
 
-## What this repo will contain
+## 组件来源
 
-| Piece | Source | Note |
-| --- | --- | --- |
-| kernel `Image` + `y700-dtb` | [`../kernel/`](../kernel/README.md) | our patches, our DT; Armada's kernel patches target SM8550/8650/8750 and are taken case by case |
-| gamescope patches | armada-os `packages/gamescope/patches/` (31 patches) | EDID synthesis, display profiles, HDR/gamma22, `drm-lease-v1` |
-| gamescope session, FEX, InputPlumber, jupiter-hw-support | armada-os `packages/*` | pinned per import in `PATCHES.md` |
-| desktop | KDE (armada-os `packages/kwin/`) | SteamOS desktop mode is KDE; the GNOME work in `../rootfs-ubuntu/` belongs to the Ubuntu variant only |
-| flash script + rollback notes | this repo | — |
+来自 armada-os 的组件，逐项记录上游 commit：
 
-Not shipped here: the Steam client, Proton/FEX runtime binaries, Armada's
-bootc/UEFI/OpenABL/dtbloader delivery mechanism. The last step — installing the session
-layer and Steam — is the user's, so this repo stays a bring-up kit and not a redistribution.
+| 组件 | 路径 | 说明 |
+|---|---|---|
+| gamescope 补丁 | `packages/gamescope/patches/`（31 个） | EDID 合成（`0002`、`0003`）、HDR/gamma22、`drm-lease-v1` |
+| gamescope session | `packages/gamescope-session/` | 会话单元与配置 |
+| FEX | `packages/fex/` | x86 库模拟 |
+| InputPlumber | `packages/inputplumber/` | 手柄映射 |
+| jupiter-hw-support | `packages/jupiter-hw-support/` | TDP/风扇接口 |
+| KDE | `packages/kwin/` | 桌面模式（SteamOS 桌面是 KDE） |
 
-## Installation
+内核侧不使用 armada 的 307 个补丁整体序列（目标是 SM8550/8650/8750），只按需逐条取。
 
-Not available yet. The order of work is: mainline base (kernel + userspace) → Ubuntu variant
-releasable → this repo. When it exists, installation will follow the same shape as
-[armada-tb321fu](https://github.com/enij90/armada-tb321fu): unlock bootloader → flash
-`boot.img` → flash the session image → first boot.
+## 安装
 
-## Going back to Android
+暂不可用。顺序：主线底座 → Ubuntu 变体可发布 → 本仓。
 
-The stock images are kept in `<your own stock backup>` (boot_a/boot_b, super, dtbo, vbmeta,
-misc…). Restore: `fastboot --set-active=a`, flash those partitions, then `fastboot -w`.
-`userdata` needs no backup.
+## 回退到 Android
 
-## Rules that apply here
+使用原厂 rescue 工具恢复；或按备份自行刷回 `boot_a`、`super`、`dtbo`、`vbmeta` 等分区，再 `fastboot -w`。
+`userdata` 无需备份。
 
-Nothing lands unverified; every imported component records its upstream pin (URL + commit) in
-`PATCHES.md`; no host firmware; no Valve binaries.
+## 免责声明
+
+- 本项目非官方，与联想（Lenovo）、高通（Qualcomm）、Valve 均无隶属或背书关系，也不受 armada-os 支持。
+- 安装会清空设备数据，并使保修失效；可能导致设备无法开机。
+- 软件按「现状」提供，不附带任何明示或暗示担保；使用风险由使用者承担。
+- 不随附 Steam 客户端、Proton 或任何 Valve 专有二进制；获取与合规由使用者负责。
+
+## 致谢
+
+- [armada-os](https://github.com/armada-os/armada)：组件来源与构建方式
+- [armada-tb321fu](https://github.com/enij90/armada-tb321fu)：同产品线移植参考与 README 结构
+- [gamescope](https://github.com/ValveSoftware/gamescope)、[FEX-Emu](https://github.com/FEX-Emu/FEX)、[InputPlumber](https://github.com/ShadowBlip/InputPlumber)
+- [KDE Plasma](https://invent.kde.org/plasma)
+
+## 许可
+
+本仓文档与脚本：CC-BY-4.0 或 GPL-2.0-or-later（按文件头）；上游组件保持各自许可。
