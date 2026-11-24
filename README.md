@@ -33,7 +33,6 @@ it does **not** mean verified inside Armada yet.
 | USB-C DisplayPort Alt Mode | ⚠️ untested |
 | Charging above ~27 W (SMB1396 2:1 charge pump) | ❌ no mainline driver yet; see below |
 | Steam / gamescope session on this board | ❌ not started |
-| Hall sensor | ❌ |
 
 ### Charging and heat
 
