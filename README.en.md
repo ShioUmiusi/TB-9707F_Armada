@@ -11,7 +11,7 @@ Upstream: [armada-os](https://github.com/armada-os/armada) (SteamOS-like Linux f
 
 ## Status
 
-Hardware state comes from the mainline bring-up; not verified inside Armada.
+Hardware status comes from mainline bring-up unless a separate Armada test is listed.
 
 | Item | State |
 |---|---|
@@ -27,7 +27,7 @@ Hardware state comes from the mainline bring-up; not verified inside Armada.
 | Front camera S5K4H7 | no mainline driver |
 | USB-C DP Alt Mode | untested |
 | Fast charging (SMB1396 charge pump) | no driver; ~9 V / 1 A |
-| Steam / gamescope session | not started |
+| Steam / gamescope session | [On-device test](PATCHES.md) confirmed Steam UI, orientation and touch. Games remain untested. |
 
 ## Delivery boundary
 

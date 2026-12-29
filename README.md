@@ -11,7 +11,7 @@
 
 ## 状态
 
-硬件状态来自主线 bring-up，**不含** Armada 内的验证。
+除单独注明的实测项，其余硬件状态来自主线 bring-up。
 
 | 项目 | 状态 |
 |---|---|
@@ -27,7 +27,7 @@
 | 前摄 S5K4H7 | 无主线驱动 |
 | USB-C DP Alt Mode | 未测 |
 | 快充（SMB1396 电荷泵） | 无驱动；充电约 9 V / 1 A |
-| Steam / gamescope 会话 | 未开工 |
+| Steam / gamescope 会话 | [实机验证](PATCHES.md)进入 Steam、方向及触摸。游戏兼容性待测 |
 
 ## 交付边界
 
