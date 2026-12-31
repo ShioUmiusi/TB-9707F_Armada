@@ -13,17 +13,15 @@ This repository adapts [Armada](https://github.com/armada-os/armada) to the **Le
 | Compatibility | [Armada integration](packages/armada/patches/) adds controller selection and automatic FEX profile selection for detected Unity games. |
 | Updates | The [boot selector](boot/README.md) handles OSTree deployments and fallback. bootc updates userspace. The [kernel](https://github.com/ShioUmiusi/TB-9707F_Mainline) and boot image update separately. |
 
-## Game results
+## Gameplay recordings
 
-**Cyberpunk 2077 built-in benchmark** on the 8 GB tablet while recording.
+Both demos were recorded under nonstandard conditions. These observations describe the demo sessions only and do not establish a performance or compatibility baseline.
 
-| Output resolution | Average FPS | Minimum FPS | Maximum FPS |
-| --- | ---: | ---: | ---: |
-| 960 × 600 | 8.31 | 5.07 | 15.00 |
+**Cyberpunk 2077** ran its built-in benchmark on the 8 GB tablet while screen recording was active. At an output resolution of 960 × 600, that run averaged **8.31 FPS**, with a minimum of 5.07 FPS and a maximum of 15.00 FPS.
 
-Valve Proton 11 ARM64, low textures, FSR 2 Performance, ray tracing and frame generation off. We configured 12 GiB of ZRAM and 2 GiB of disk swap and temporarily raised the game swap limit. Results with default settings may differ.
+The recording used Valve Proton 11 ARM64, low textures and FSR 2 Performance with ray tracing and frame generation off. We configured 12 GiB of ZRAM and 2 GiB of disk swap and temporarily raised the game's swap limit.
 
-**PATAPON 1+2 REPLAY** was playable with the G3. We encountered crashes during testing. After the G3 wakes, Steam menus sometimes respond while the game ignores input.
+**PATAPON 1+2 REPLAY** footage shows gameplay with the G3 controller. During demo preparation, we encountered crashes and instances where Steam menus responded after the G3 woke up but the game received no input.
 
 ## Before installing
 
