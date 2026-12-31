@@ -396,6 +396,11 @@ def main() -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     lock_output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".overlay-assemble-", dir=output.parent) as temporary:
+        probe = Path(temporary) / "mode-test"
+        probe.touch()
+        probe.chmod(0o644)
+        if probe.stat().st_mode & 0o111:
+            fail("Use a native Linux output directory preserving POSIX file modes")
         staging = Path(temporary) / "root"
         staging.mkdir()
         copy_reviewed_overlay(overlay_root, staging)

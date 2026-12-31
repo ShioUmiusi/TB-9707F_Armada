@@ -4,11 +4,9 @@
 #   bash ci/prepare.sh [LOCK_JSON]
 #   podman build --platform linux/arm64 -f Containerfile -t <tag> .
 #
-# The default lock path is ci/overlay-release.json.  It must be committed only
-# after the maintainer has uploaded and reviewed the asset in this repository's
-# GitHub release.  This script never creates a release and never uploads an
-# archive.  A missing/incomplete lock is an error: an unpinned download is not
-# accepted as a reproducible build input.
+# ci/overlay-release.json pins the intended asset before publication.
+# The GitHub Release must match this lock and ci/overlay-release.sig.
+# A missing release fails closed. There is no fallback to latest.
 #
 # LOCK_JSON REQUIRED FORMAT (UTF-8 JSON, no extra top-level fields):
 #
@@ -620,7 +618,26 @@ with tempfile.TemporaryDirectory(prefix=".prepare-overlay-", dir=out_dir) as tem
     if digest.hexdigest() != expected_sha:
         fail("downloaded overlay SHA-256 does not match the lock")
 
+    import base64
+    import subprocess
+    sig = repo_root / "ci/overlay-release.sig"
+    raw_sig = temporary_root / "overlay.der"
+    raw_sig.write_bytes(base64.b64decode(sig.read_bytes().strip(), validate=True))
+    subprocess.run(["openssl", "dgst", "-sha256", "-verify", ota_pub, "-signature",
+                    raw_sig, downloaded], check=True)
     safe_extract_and_validate(downloaded, extraction)
+    inventory = []
+    links = []
+    for relative, kind, path in walk_entries(extraction):
+        if relative in KERNEL_PATHS or relative == MANIFEST_PATH:
+            continue
+        if kind == "file":
+            inventory.append(f"{sha256_file(path)}  ./{relative}")
+        elif kind == "symlink":
+            links.append(f"./{relative} -> {os.readlink(path)}")
+    for name, rows in (("board-inputs.sha256", inventory), ("board-symlinks.txt", links)):
+        if sorted(rows) != sorted((repo_root / "ci" / name).read_text().splitlines()):
+            fail(f"Board payload differs from {name}")
     validate_local_overlay(repo_root / "overlay", extraction)
 
     atomic_download = out_dir / STAGED_ARCHIVE

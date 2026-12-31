@@ -1,0 +1,13 @@
+{
+  "architecture": "arm64",
+  "asset": {
+    "digest": "sha256:222a5ed68befc98aad94535b7926fea87b72f956b66479c8181ab1b82de34ff7",
+    "name": "tb9707f-board-overlay-arm64.tar.gz",
+    "size": 68475187
+  },
+  "kernelRelease": "7.3.0",
+  "repository": "ShioUmiusi/TB-9707F_Armada",
+  "schemaVersion": 1,
+  "sourceCommit": "53398cd0e74acd7c5b2c4609fb069e4c7319a349",
+  "tag": "board-overlay-ota37"
+}
