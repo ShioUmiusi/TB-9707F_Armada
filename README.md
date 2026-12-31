@@ -10,7 +10,7 @@
 ## 使用前须知
 
 - 本仓提供 Armada 的板级适配源码。安装需要适用于 TB-9707F 的根文件系统、[配套内核与启动镜像](https://github.com/ShioUmiusi/TB-9707F_Mainline)以及[设备固件](https://github.com/ShioUmiusi/TB-9707F_Firmware)。源码压缩包和 OCI 镜像不能直接写入 `userdata`。
-- 推荐搭配原厂 G3 USB 手柄游玩。无需连接手柄即可使用 Armada。
+- **可选配件**　联想拯救者游戏手柄 G3 通过 USB-C 直连平板。无需连接手柄即可使用 Armada。
 - OSTree 部署与回退系统共用 home 目录。切回旧系统时，存档和个人设置也会保留最近的修改。
 
 ## 已知问题

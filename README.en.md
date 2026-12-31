@@ -10,7 +10,7 @@ This repository adapts [Armada](https://github.com/armada-os/armada) to the **Le
 ## Before you start
 
 - This repository contains Armada board support sources. Installation requires a TB-9707F root filesystem, a [matching kernel and boot image](https://github.com/ShioUmiusi/TB-9707F_Mainline) and [device firmware](https://github.com/ShioUmiusi/TB-9707F_Firmware). Do not flash a source archive or OCI image directly to `userdata`.
-- We recommend the original G3 USB controller for gaming. You can use Armada without a controller.
+- **Optional accessory** — The Lenovo Legion G3 controller connects directly over USB-C. Armada works without a controller.
 - OSTree deployments and the fallback system share the home directory. Recent changes to saves and settings survive a rollback.
 
 ## Known issues
