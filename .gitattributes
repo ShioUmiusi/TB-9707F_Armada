@@ -1,0 +1,2 @@
+*.patch whitespace=-blank-at-eol,-space-before-tab
+packages/g3/root/** -text whitespace=cr-at-eol

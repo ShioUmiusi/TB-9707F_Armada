@@ -1,0 +1,8 @@
+# Sourced by gamescope-session-plus after device-env, before user overrides.
+if [ "${ARMADA_DEVICE_ID:-}" = lenovo-tb9707f ]; then
+    case "${ARMADA_PANEL_ORIENTATION:-}" in
+        left|right|normal|upsidedown) : "${ORIENTATION:=$ARMADA_PANEL_ORIENTATION}" ;;
+    esac
+    FORCE_COMPOSITION_ROTATION=0
+    : "${GAMESCOPE_BIN:=/usr/libexec/tb9707f/gamescope-spi}"
+fi

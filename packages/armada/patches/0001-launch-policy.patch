@@ -1,0 +1,85 @@
+diff --git a/usr/libexec/armada/armada-game-launch b/usr/libexec/armada/armada-game-launch
+--- a/usr/libexec/armada/armada-game-launch
++++ b/usr/libexec/armada/armada-game-launch
+@@ -540,6 +540,61 @@
+               file=sys.stderr)
+ 
+ 
++def unity_game(args, install=None):
++    # Match the player and data together. Do not walk the library or parse game files.
++    for arg in args:
++        if not arg or arg.startswith("-"):
++            continue
++        p = pathlib.Path(arg)
++        if p.suffix.lower() not in (".exe", ".x86", ".x86_64", ""):
++            continue
++        if not p.is_absolute() and install:
++            p = pathlib.Path(install) / p
++        data = p.with_name(p.stem + "_Data") if p.name else None
++        if not data or not p.is_file() or not data.is_dir():
++            continue
++        if any((data / item).is_file() for item in ("globalgamemanagers", "mainData", "data.unity3d")):
++            return True
++    if install and pathlib.Path(install).is_absolute():
++        root = pathlib.Path(install)
++        if (root / "UnityPlayer.dll").is_file() or (root / "UnityPlayer.so").is_file():
++            return any(p.is_dir() for p in root.glob("*_Data"))
++    return False
++
++
++def unity_settings(settings, per_game, args):
++    if per_game.get("enabled") is not False and (
++        per_game.get("fexProfile") or per_game.get("fexConfig")
++    ):
++        return settings
++    if settings.get("fexProfile") != "fast":
++        return settings
++    try:
++        if unity_game(args, os.environ.get("STEAM_COMPAT_INSTALL_PATH")):
++            print("TB9707F Unity: FEX default (TSO enabled)", file=sys.stderr)
++            return dict(settings, fexProfile="default")
++    except (OSError, ValueError):
++        pass
++    return settings
++
++
++def scope_args(args, game_id):
++    # Scope the actual Steam game tree, never the compositor, Steam or desktop tools.
++    if not game_id or not game_id.isdecimal() or not os.path.exists("/usr/bin/systemd-run"):
++        return args
++    if "SteamLaunch" not in args or "AppId=" + game_id not in args:
++        return args
++    if not any(pathlib.Path(a).name == "reaper" for a in args):
++        return args
++    runtime = os.environ.get("XDG_RUNTIME_DIR")
++    if not runtime or not os.path.exists(os.path.join(runtime, "bus")):
++        return args
++    return ["/usr/bin/systemd-run", "--user", "--scope", "--collect", "--quiet",
++            "--expand-environment=no", f"--unit=armada-game-{game_id}-{os.getpid()}.scope",
++            "-p", "MemoryMax=55%", "-p", "MemorySwapMax=35%", "-p", "OOMPolicy=kill",
++            "--", *args]
++
++
+ def main():
+     args = sys.argv[1:]
+     if not args:
+@@ -555,8 +610,9 @@
+     settings = {}
+     try:
+         contract = load_fex_contract()
+-        settings = armada_game_tweaks.merged_settings(
+-            armada_game_tweaks.load(), game_id)
++        tweaks = armada_game_tweaks.load()
++        settings = armada_game_tweaks.merged_settings(tweaks, game_id)
++        settings = unity_settings(settings, tweaks.get("games", {}).get(game_id, {}), args)
+         apply_fex(settings, game_id, contract["profiles"], os.environ)
+     except Exception as exc:
+         print(f"armada-game-launch: failed to apply settings: {exc}", file=sys.stderr)
+@@ -625,6 +681,7 @@
+         print(f"armada-game-launch: prefix link cleanup skipped: {exc}", file=sys.stderr)
+ 
+     try:
++        args = scope_args(args, game_id)
+         os.execv(args[0], args)
+     except OSError as exc:
+         raise SystemExit(f"armada-game-launch: failed to exec game: {exc}")

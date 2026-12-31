@@ -2,75 +2,36 @@
 
 [中文](README.md) | [English](README.en.md)
 
-Game session port for the Lenovo Legion Y700 (2022, TB-9707F, SM8250-AC).
-Upstream: [armada-os](https://github.com/armada-os/armada) (SteamOS-like Linux for ARM handhelds).
+This repository adapts [Armada](https://github.com/armada-os/armada) to the **Lenovo Legion Y700 (2022, TB-9707F)** with Snapdragon 870 and Adreno 650. It integrates Steam Game Mode, KDE, landscape touch, USB G3 controls and the tablet IMU.
 
-> [!WARNING]
-> Bring-up stage; **no flashable images here**. The platform half is [TB-9707F_Mainline](https://github.com/ShioUmiusi/TB-9707F_Mainline) plus [TB-9707F_Ubuntu](https://github.com/ShioUmiusi/TB-9707F_Ubuntu).
-> Back up your own stock Android image before flashing anything.
+## Repository layout
 
-## Status
+| Feature | Files |
+| --- | --- |
+| Display and touch | The [Gamescope session](packages/gamescope/steam) rotates left to fit the original controller. The [SPI touchscreen change](packages/gamescope/patches/) ties touch coordinates to the internal panel. |
+| G3 controller | The [USB bridge](packages/g3/g3.c) and [InputPlumber profile](packages/g3/root/etc/inputplumber/g3.yaml) combine controller input, tablet motion sensors and both motors in one logical controller. |
+| Compatibility | [Armada integration](packages/armada/patches/) adds controller selection and automatic FEX profile selection for detected Unity games. |
+| Updates | The [boot selector](boot/README.md) handles OSTree deployments and fallback. bootc updates userspace. The [kernel](https://github.com/ShioUmiusi/TB-9707F_Mainline) and boot image update separately. |
 
-Hardware status comes from mainline bring-up unless a separate Armada test is listed.
+## Game results
 
-| Item | State |
-|---|---|
-| Display 1600x2560@120, ambient brightness | works |
-| Touch | works |
-| GPU (Adreno 650, Turnip) | works |
-| Hardware video decode | works |
-| Audio: speakers, jack, microphone | works |
-| Haptics (2x AW8697) | works |
-| Wi-Fi, Bluetooth | works |
-| Sensors (accelerometer, gyro, light) | works |
-| Rear camera OV13B10 + GT9768 VCM (libcamera) | works (image quality not tuned) |
-| Front camera S5K4H7 | no mainline driver |
-| USB-C DP Alt Mode | untested |
-| Fast charging (SMB1396 charge pump) | no driver; ~9 V / 1 A |
-| Steam / gamescope session | [On-device test](PATCHES.md) confirmed Steam UI, orientation and touch. Games remain untested. |
+**Cyberpunk 2077 built-in benchmark** on the 8 GB tablet while recording.
 
-## Delivery boundary
+| Output resolution | Average FPS | Minimum FPS | Maximum FPS |
+| --- | ---: | ---: | ---: |
+| 960 × 600 | 8.31 | 5.07 | 15.00 |
 
-| Shipped here | Not shipped here |
-|---|---|
-| kernel `Image` + `y700-dtb` | Steam client, SteamOS image |
-| flash script and rollback notes | Proton / FEX runtime binaries |
-| component patches and pins (`PATCHES.md`) | armada's bootc / UEFI / OpenABL / dtbloader delivery |
-| session bring-up docs | any proprietary Valve component |
+Valve Proton 11 ARM64, low textures, FSR 2 Performance, ray tracing and frame generation off. We configured 12 GiB of ZRAM and 2 GiB of disk swap and temporarily raised the game swap limit. Results with default settings may differ.
 
-The last step (installing the session layer and Steam) is done by the user.
+**PATAPON 1+2 REPLAY** was playable with the G3. We encountered crashes during testing. After the G3 wakes, Steam menus sometimes respond while the game ignores input.
 
-## Component sources
+## Before installing
 
-Components taken from armada-os, pinned per import:
-
-| Component | Path | Note |
-|---|---|---|
-| gamescope patches | `packages/gamescope/patches/` (31) | EDID synthesis (`0002`, `0003`), HDR/gamma22, `drm-lease-v1` |
-| gamescope session | `packages/gamescope-session/` | session units and config |
-| FEX | `packages/fex/` | x86 library emulation |
-| InputPlumber | `packages/inputplumber/` | controller mapping |
-| jupiter-hw-support | `packages/jupiter-hw-support/` | TDP/fan interface |
-| KDE | `packages/kwin/` | desktop mode (SteamOS desktop is KDE) |
-
-The kernel side does not take armada's 307-patch series (it targets SM8550/8650/8750); patches are selected one at a time.
-
-## Installation
-
-Not available yet. Order: mainline base -> Ubuntu variant releasable -> this repo.
-
-## Going back to Android
-
-Use the stock rescue tool, or flash your backup of `boot_a`, `super`, `dtbo`, `vbmeta` and run `fastboot -w`.
-`userdata` needs no backup.
+Back up your data and the tablet's own persist partition. Source archives, board overlays and OCI images cannot be flashed directly to userdata. Persistent OSTree activation shares the home directory with the fallback root. Switching roots will not undo changes to user files.
 
 ## Disclaimer
 
-- Unofficial project. Not affiliated with or endorsed by Lenovo, Qualcomm or Valve, and not supported by armada-os.
-- Installation erases all data, voids the warranty and can leave the device unbootable.
-- Provided as is, without warranty of any kind. Use at your own risk.
-- No Steam client, Proton or other proprietary Valve binaries are included; obtaining and licensing them is the user's responsibility.
-- Prerequisite: an unlocked bootloader (unlocking wipes the device, may void the warranty, and needs an unlock file requested from the vendor's service). Do not flash a locked device.
+This community port has no official support from the manufacturers, Valve or Armada. Unlocking wipes data and flashing the wrong image can leave a device unbootable. Back up the device and establish recovery access first. The source tree includes no games, Steam client, Proton binaries or vendor firmware. Users are responsible for licensing and assume the risks.
 
 ## Acknowledgements
 

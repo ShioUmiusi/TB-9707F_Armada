@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+dest=/etc/inputplumber/devices.d/50-tb9707f-g3.yaml
+if [ -L "$dest" ]; then
+ case "$(readlink "$dest")" in
+ /run/tb9707f-g3/active.yaml|/etc/inputplumber/g3.yaml) unlink "$dest";;
+ *) exit 1;;
+ esac
+fi
+if [ -f /run/tb9707f-g3/active.yaml ]; then
+ ln -s /etc/inputplumber/g3.yaml "$dest"
+fi

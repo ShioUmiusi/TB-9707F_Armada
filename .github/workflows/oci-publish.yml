@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   gate:
+    # Keep the source preview independent of binary redistribution.
+    if: vars.TB9707F_OTA_ENABLED == 'true'
     name: Verify trusted source
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -1,0 +1,46 @@
+diff --git a/usr/libexec/armada/armada-control b/usr/libexec/armada/armada-control
+--- a/usr/libexec/armada/armada-control
++++ b/usr/libexec/armada/armada-control
+@@ -29,7 +29,7 @@
+ )
+ MAX_REQUEST = 1024 * 1024
+ CLIENT_TIMEOUT = 5
+-CONTROLLER_TYPES = {"deck-uhid", "xbox-series", "xb360", "ds5"}
++CONTROLLER_TYPES = {"xbox-elite", "deck-uhid", "xbox-series", "xb360", "ds5"}
+ INTERCEPT_MODES = {"overlay", "reset"}
+ SWIPE_GESTURES_CONFIG = Path("/etc/armada/swipe-gestures.conf")
+ GYRO_CONFIG = Path("/etc/armada/gyro.conf")
+diff --git a/usr/libexec/armada/controller-type b/usr/libexec/armada/controller-type
+--- a/usr/libexec/armada/controller-type
++++ b/usr/libexec/armada/controller-type
+@@ -11,6 +11,7 @@
+ IFACE = "org.shadowblip.Input.CompositeDevice"
+ DEVICE_ENV = "/usr/libexec/armada/device-env"
+ CONTROLLER_TYPES = {
++    "xbox-elite": "Xbox Elite (Legion Go 2)",
+     "deck-uhid": "Steam Deck",
+     "xbox-series": "Xbox Series",
+     "xb360": "Xbox 360",
+@@ -107,7 +108,7 @@
+ def target_devices(value):
+     # The set OpenGamepadUI sends. Not read back from TargetDevices, which lags target creation.
+     targets = [value, "keyboard", "mouse"]
+-    if value in ("xb360", "xbox-series"):
++    if value in ("xb360", "xbox-series", "xbox-elite"):
+         targets.append("touchpad")
+     return targets
+ 
+diff --git a/usr/share/decky-plugins/armada-control/py_modules/armada_control/controller.py b/usr/share/decky-plugins/armada-control/py_modules/armada_control/controller.py
+--- a/usr/share/decky-plugins/armada-control/py_modules/armada_control/controller.py
++++ b/usr/share/decky-plugins/armada-control/py_modules/armada_control/controller.py
+@@ -4,8 +4,9 @@
+ from .proc import clean_env
+ 
+ CONTROLLER_TYPE = "/usr/libexec/armada/controller-type"
+-DEFAULT_TYPE = "deck-uhid"
++DEFAULT_TYPE = "xbox-elite"
+ CONTROLLER_TYPES = {
++    "xbox-elite": "Xbox Elite (Legion Go 2)",
+     "deck-uhid": "Steam Deck",
+     "xbox-series": "Xbox Series",
+     "xb360": "Xbox 360",

@@ -9,9 +9,10 @@ mkdir -p "$tmp"/{etc/containers/registries.d,etc/systemd/system,usr/share/tb9707
 touch "$tmp"/usr/lib/modules/7.3.0/{vmlinuz,initramfs.img}
 (
     cd "$src"
-    cp --parents usr/libexec/armada/device-env usr/lib/armada/devices/lenovo-tb9707f.conf etc/containers/policy.json usr/lib/armada/update-lib usr/libexec/armada/armada-update \
+    cp --parents usr/libexec/armada/device-env etc/containers/policy.json usr/lib/armada/update-lib usr/libexec/armada/armada-update \
         usr/lib/ostree/prepare-root.conf usr/lib/bootc/{install,kargs.d}/*.toml "$tmp"
 )
+install -Dm644 ../overlay/usr/lib/armada/devices/lenovo-tb9707f.conf "$tmp/usr/lib/armada/devices/lenovo-tb9707f.conf"
 key=$tmp/usr/share/tb9707f/ota.pub
 configure() {
     python3 -B -c 'import runpy,sys,pathlib; runpy.run_path("configure-ota.py")["configure"](pathlib.Path(sys.argv[1]))' "$tmp"
@@ -20,6 +21,10 @@ echo invalid > "$key"
 if configure 2>/dev/null; then exit 1; fi
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 | openssl pkey -pubout > "$key"
 configure
+profile=$tmp/usr/lib/armada/devices/lenovo-tb9707f.conf
+grep -qx ARMADA_PANEL_ORIENTATION=left "$profile"
+grep -qx ARMADA_GPU_STOCK_MAX_MHZ=670 "$profile"
+grep -q ^ARMADA_IP_TARGETS=xbox-elite, "$profile"
 source "$tmp/usr/lib/armada/update-lib"
 expected=ghcr.io/shioumiusi/tb-9707f_armada
 for ref in ostree-unverified-image:oci:/tmp/test ostree-image-signed:docker://ghcr.io/armada-os/armada:latest "ostree-image-signed:docker://$expected:latest" ""; do

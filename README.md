@@ -2,75 +2,36 @@
 
 [中文](README.md) | [English](README.en.md)
 
-联想拯救者 Y700（2022，TB-9707F，SM8250-AC）的游戏会话移植层。
-上游：[armada-os](https://github.com/armada-os/armada)（SteamOS 风格 ARM 掌机发行版）。
+本仓将 [Armada](https://github.com/armada-os/armada) 适配到 **联想拯救者 Y700（2022，TB-9707F）**。设备采用骁龙 870 和 Adreno 650，板级适配覆盖 Steam 游戏模式、KDE 桌面、横屏触摸、USB G3 手柄与机身六轴。
 
-> [!WARNING]
-> 目前是 bring-up，**本仓没有可刷镜像**。平台半边在 [TB-9707F_Mainline](https://github.com/ShioUmiusi/TB-9707F_Mainline) 与 [TB-9707F_Ubuntu](https://github.com/ShioUmiusi/TB-9707F_Ubuntu)。
-> 刷机前必须自行备份原厂 Android 镜像。
+## 仓库结构
 
-## 状态
+| 功能 | 仓库文件 |
+| --- | --- |
+| 横屏与触摸 | [Gamescope 会话](packages/gamescope/steam)按原厂手柄安装方向向左旋转。[触摸适配](packages/gamescope/patches/)让内置 SPI 触屏跟随内屏方向。 |
+| G3 手柄 | [手柄桥接](packages/g3/g3.c)和 [InputPlumber 配置](packages/g3/root/etc/inputplumber/g3.yaml)将 USB 按键、机身六轴和双马达接入同一个逻辑手柄。 |
+| 游戏兼容性 | [Armada 适配](packages/armada/patches/)提供手柄类型选择，并为识别到的 Unity 游戏自动选择 FEX 配置。 |
+| 系统更新 | [启动选择器](boot/README.md)管理 OSTree 部署与回退。bootc 更新用户态，[内核](https://github.com/ShioUmiusi/TB-9707F_Mainline)和启动镜像独立更新。 |
 
-除单独注明的实测项，其余硬件状态来自主线 bring-up。
+## 游戏实测
 
-| 项目 | 状态 |
-|---|---|
-| 显示 1600×2560@120、环境光亮度 | 可用 |
-| 触摸 | 可用 |
-| GPU（Adreno 650，Turnip） | 可用 |
-| 视频硬解 | 可用 |
-| 音频：扬声器、耳机孔、麦克风 | 可用 |
-| 震动（2× AW8697） | 可用 |
-| Wi-Fi、蓝牙 | 可用 |
-| 传感器（加速度、陀螺、光感） | 可用 |
-| 后摄 OV13B10 + GT9768 VCM（libcamera） | 可用（画质未调） |
-| 前摄 S5K4H7 | 无主线驱动 |
-| USB-C DP Alt Mode | 未测 |
-| 快充（SMB1396 电荷泵） | 无驱动；充电约 9 V / 1 A |
-| Steam / gamescope 会话 | [实机验证](PATCHES.md)进入 Steam、方向及触摸。游戏兼容性待测 |
+**《赛博朋克 2077》内置性能测试**，8 GB 机型，同步录屏。
 
-## 交付边界
+| 输出分辨率 | 平均 FPS | 最低 FPS | 最高 FPS |
+| --- | ---: | ---: | ---: |
+| 960 × 600 | 8.31 | 5.07 | 15.00 |
 
-| 本仓提供 | 本仓不提供 |
-|---|---|
-| 内核 `Image` + `y700-dtb` | Steam 客户端、SteamOS 镜像 |
-| 刷机脚本与回滚说明 | Proton / FEX 运行库二进制 |
-| 组件补丁与版本锚点（`PATCHES.md`） | armada 的 bootc / UEFI / OpenABL / dtbloader 交付机制 |
-| 会话层 bring-up 文档 | 任何 Valve 专有组件 |
+使用 Valve Proton 11 ARM64，低纹理，FSR 2 性能模式，关闭光追和帧生成。录制时配置了 12 GiB ZRAM 和 2 GiB 磁盘交换空间，并临时提高了游戏的交换空间上限。默认配置下的表现可能不同。
 
-最后一步（安装会话层与 Steam）由用户自行完成。
+**《PATAPON 1+2 REPLAY》** 可用 G3 游玩。测试中遇到过游戏崩溃。G3 休眠唤醒后，Steam 菜单有时能响应按键，游戏内却没有输入。
 
-## 组件来源
+## 安装前须知
 
-来自 armada-os 的组件，逐项记录上游 commit：
+请先备份个人数据和本机的 persist 分区。源码包、板级归档与 OCI 镜像均不能直接刷入 userdata。OSTree 部署与回退根共用家目录，切回旧根不会撤销对用户文件的修改。
 
-| 组件 | 路径 | 说明 |
-|---|---|---|
-| gamescope 补丁 | `packages/gamescope/patches/`（31 个） | EDID 合成（`0002`、`0003`）、HDR/gamma22、`drm-lease-v1` |
-| gamescope session | `packages/gamescope-session/` | 会话单元与配置 |
-| FEX | `packages/fex/` | x86 库模拟 |
-| InputPlumber | `packages/inputplumber/` | 手柄映射 |
-| jupiter-hw-support | `packages/jupiter-hw-support/` | TDP/风扇接口 |
-| KDE | `packages/kwin/` | 桌面模式（SteamOS 桌面是 KDE） |
+## 风险提示
 
-内核侧不使用 armada 的 307 个补丁整体序列（目标是 SM8550/8650/8750），只按需逐条取。
-
-## 安装
-
-暂不可用。顺序：主线底座 → Ubuntu 变体可发布 → 本仓。
-
-## 回退到 Android
-
-使用原厂 rescue 工具恢复；或按备份自行刷回 `boot_a`、`super`、`dtbo`、`vbmeta` 等分区，再 `fastboot -w`。
-`userdata` 无需备份。
-
-## 免责声明
-
-- 本项目非官方，与联想（Lenovo）、高通（Qualcomm）、Valve 均无隶属或背书关系，也不受 armada-os 支持。
-- 安装会清空设备数据，并使保修失效；可能导致设备无法开机。
-- 软件按「现状」提供，不附带任何明示或暗示担保；使用风险由使用者承担。
-- 不随附 Steam 客户端、Proton 或任何 Valve 专有二进制；获取与合规由使用者负责。
-- 设备前提：bootloader 必须已解锁（解锁会清空数据、可能失去保修，且需在 Android 侧申请解锁文件）；未解锁的设备不要尝试刷写。
+社区移植，与设备厂商、Valve 及 Armada 上游无官方支持关系。解锁会清空数据，错误刷写可能导致设备无法启动。请先备份并确认恢复条件。源码仓不附带游戏、Steam 客户端、Proton 或厂商固件。使用者自行负责授权与风险。
 
 ## 致谢
 

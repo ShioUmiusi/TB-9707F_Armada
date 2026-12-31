@@ -1,0 +1,13 @@
+[Unit]
+Description=TB9707F G3 adapter %i
+After=dev-input-%i.device inputplumber.service
+[Service]
+Type=exec
+RuntimeDirectory=tb9707f-g3
+ExecStart=/usr/libexec/tb9707f-g3 /dev/input/%i
+ExecStartPost=/usr/bin/ln -s /etc/inputplumber/g3.yaml /run/tb9707f-g3/active.yaml
+ExecStartPost=/usr/bin/systemctl --no-block try-restart inputplumber.service
+ExecStopPost=/usr/bin/unlink /run/tb9707f-g3/active.yaml
+ExecStopPost=/usr/bin/systemctl --no-block try-restart inputplumber.service
+Restart=on-failure
+RestartSec=3

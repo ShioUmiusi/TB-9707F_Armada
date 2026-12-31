@@ -1,0 +1,6 @@
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Legion Gaming Controller-G3", ENV{ID_VENDOR_ID}=="3537", ENV{ID_MODEL_ID}=="1154", TAG+="systemd", ENV{SYSTEMD_WANTS}+="tb9707f-g3@%k.service", GOTO="tb_g3_hide"
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="TB9707F G3 Bridge", GOTO="tb_g3_hide"
+GOTO="tb_g3_end"
+LABEL="tb_g3_hide"
+TAG-="uaccess", GROUP:="root", MODE:="0600", ENV{ID_INPUT_JOYSTICK}="", ENV{LIBINPUT_IGNORE_DEVICE}="1"
+LABEL="tb_g3_end"
