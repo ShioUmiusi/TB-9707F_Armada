@@ -29,3 +29,6 @@ test -e /usr/share/alsa/ucm2/Lenovo/tb9707f/HiFi.conf
 test "$(find /usr/share/tb9707f/ssc/sensors/config -name '*.json' | wc -l)" = 49
 grep -qx '  - xbox-elite' /etc/inputplumber/g3.yaml
 grep -qx '  persist: true' /etc/inputplumber/g3.yaml
+# A pre-existing %config(noreplace) file can silently divert the SPI session.
+test ! -e /etc/gamescope-session-plus/sessions.d/steam.rpmnew
+echo '6693a0b38926998e66f1602f100efcbe6fdd199918d5ba39e7763f70c7c2f919  /etc/gamescope-session-plus/sessions.d/steam' | sha256sum -c -

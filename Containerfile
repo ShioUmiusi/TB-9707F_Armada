@@ -41,7 +41,8 @@ ADD --chown=0:0 out/board-overlay.tar.gz /
 COPY --chown=0:0 out/board-overlay-release.json /usr/share/tb9707f/overlay-release.json
 
 # Local, reviewed overlay additions (notably usr/share/tb9707f/ota.pub).
-COPY --chown=0:0 overlay/ /
+# The signed SPI RPM owns the Steam session, including hardware rotation.
+COPY --chown=0:0 overlay/usr/ /usr/
 
 COPY --chown=0:0 ci/install-board.sh /tmp/install-board.sh
 RUN bash /tmp/install-board.sh && rm -f /tmp/install-board.sh
