@@ -33,7 +33,7 @@ REPOSITORY = "ShioUmiusi/TB-9707F_Armada"
 BOARD = "lenovo-tb9707f"
 ARCH = "arm64"
 KERNEL_RELEASE = "7.3.0"
-DEFAULT_TAG = "board-overlay-ota36"
+DEFAULT_TAG = "board-overlay-ota37"
 ASSET_NAME = "tb9707f-board-overlay-arm64.tar.gz"
 KERNEL_PATHS = (
     f"usr/lib/modules/{KERNEL_RELEASE}/vmlinuz",

@@ -19,7 +19,7 @@
 
 FROM ghcr.io/armada-os/armada@sha256:ae7f96e1ebc0c161a2b5c28aca894ce367cb3be46d3d1764bf598ae9d53a6587
 
-ARG TB9707F_VERSION=20261231.bf38366-tb9707f.36
+ARG TB9707F_VERSION=20261231.bf38366-tb9707f.37
 
 LABEL containers.bootc="1" \
       org.opencontainers.image.base.name="ghcr.io/armada-os/armada" \
@@ -43,6 +43,8 @@ COPY --chown=0:0 out/board-overlay-release.json /usr/share/tb9707f/overlay-relea
 # Local, reviewed overlay additions (notably usr/share/tb9707f/ota.pub).
 COPY --chown=0:0 overlay/ /
 
+COPY --chown=0:0 ci/install-board.sh /tmp/install-board.sh
+RUN bash /tmp/install-board.sh && rm -f /tmp/install-board.sh
 COPY --chown=0:0 ci/configure-ota.py /tmp/configure-ota.py
 
 RUN set -eux; \

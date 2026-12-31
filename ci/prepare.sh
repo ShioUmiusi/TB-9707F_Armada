@@ -15,7 +15,7 @@
 #   {
 #     "schemaVersion": 1,
 #     "repository": "ShioUmiusi/TB-9707F_Armada",
-#     "tag": "board-overlay-ota36",
+#     "tag": "board-overlay-ota37",
 #     "architecture": "arm64",
 #     "kernelRelease": "7.3.0",
 #     "sourceCommit": "<40 or 64 lowercase hex Git object id>",
