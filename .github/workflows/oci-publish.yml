@@ -1,0 +1,139 @@
+---
+name: Build and publish ARM64 OCI
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ota-oci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Verify trusted source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check repository, branch, protection, and event
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "${REPOSITORY}" == "ShioUmiusi/TB-9707F_Armada" ]]
+          [[ "${REF}" == "refs/heads/main" ]]
+          [[ "${REF_PROTECTED}" == "true" ]]
+          case "${EVENT_NAME}" in
+            push|workflow_dispatch) ;;
+            *)
+              echo "::error::Unsupported workflow event: ${EVENT_NAME}"
+              exit 1
+              ;;
+          esac
+
+  prepare:
+    name: Prepare ARM64 build inputs
+    needs: gate
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Prepare OCI build inputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash ci/prepare.sh
+
+      - name: Pack prepared workspace
+        run: |
+          set -euo pipefail
+          tar \
+            --exclude='./.git' \
+            --exclude='./.git/*' \
+            -C "${GITHUB_WORKSPACE}" \
+            -cf "${RUNNER_TEMP}/ota36-prepared.tar" \
+            .
+          (
+            cd "${RUNNER_TEMP}"
+            sha256sum ota36-prepared.tar > ota36-prepared.tar.sha256
+          )
+
+      - name: Upload prepared workspace
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ota36-prepared-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ota36-prepared.tar
+            ${{ runner.temp }}/ota36-prepared.tar.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Build, sign, verify, and promote
+    needs: prepare
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    environment: ota-publish
+    permissions:
+      actions: read
+      packages: write
+    steps:
+      - name: Download prepared workspace
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ota36-prepared-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prepared-artifact
+
+      - name: Restore prepared workspace
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/prepared-artifact"
+          sha256sum -c ota36-prepared.tar.sha256
+          mkdir -p "${GITHUB_WORKSPACE}"
+          tar -xf ota36-prepared.tar -C "${GITHUB_WORKSPACE}"
+          cd "${GITHUB_WORKSPACE}"
+          test -s Containerfile
+          test -s "overlay/usr/share/tb9707f/ota.pub"
+          test -f ci/publish.sh
+
+      - name: Install container tools
+        run: |
+          set -euo pipefail
+          missing=()
+          for tool in podman skopeo runc jq; do
+            command -v "${tool}" >/dev/null || missing+=("${tool}")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends "${missing[@]}"
+          fi
+          mkdir -p "${HOME}/.config/containers"
+          printf '[engine]\nruntime = "runc"\n' > "${HOME}/.config/containers/containers.conf"
+          podman info --format '{{.Host.Arch}}'
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.6.3
+
+      - name: Build, sign, verify, and promote
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          CI_REF_PROTECTED: ${{ github.ref_protected }}
+        run: bash ci/publish.sh
