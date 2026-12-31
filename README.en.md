@@ -14,7 +14,7 @@ This repository adapts [Armada](https://github.com/armada-os/armada) to the **Le
 
 ## Known issues
 
-- **Loss of in-game input after the G3 wakes.** Steam menus may still respond to the USB controller while the game receives no button presses.
+- **If the G3 controller goes to sleep while a game is running, the game may stop receiving input when the controller wakes.** Steam menus still respond to the controller.
 
 ## Related documentation
 
