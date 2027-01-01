@@ -11,6 +11,9 @@ rpms=(*.rpm)
 test "${#rpms[@]}" = 3
 rpm -U --nosignature --define "_pkgverify_level digest" --noscripts --notriggers "${rpms[@]}"
 rpm -V --noscripts tb9707f-firmware tb9707f-gamescope-spi-test tb9707f-boot-successful
+docs=/usr/share/doc/tb9707f-shared
+(cd /usr/lib/firmware/updates && sha256sum --strict -c "$docs/sha256sums.txt")
+(cd /usr/share/tb9707f/ssc && sha256sum --strict -c "$docs/ssc.sha256")
 cd /
 install -d /usr/lib/firmware/cirrus /etc/inputplumber/devices.d /etc/modules-load.d
 ln -sfn /run/tb9707f-factory/tb9707f-speakers.bin /usr/lib/firmware/cirrus/tb9707f-speakers.bin

@@ -20,6 +20,7 @@ jobs:
           persist-credentials: false
       - name: Compile board components
         run: |
+          bash ci/shared-firmware.sh
           mkdir check
           gcc -O2 -static -Wall -Werror boot/init.c -o check/init
           gcc -O2 -Wall packages/g3/g3.c -o check/tb9707f-g3

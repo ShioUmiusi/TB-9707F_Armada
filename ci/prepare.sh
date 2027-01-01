@@ -665,3 +665,4 @@ print(f"size:            {expected_size}")
 print(f"staged archive:  {out_dir / STAGED_ARCHIVE}")
 print(f"staged lock:     {staged_lock}")
 PY
+bash "$repo_root/ci/shared-firmware.sh"

@@ -45,6 +45,8 @@ COPY --chown=0:0 out/board-overlay-release.json /usr/share/tb9707f/overlay-relea
 COPY --chown=0:0 overlay/usr/ /usr/
 
 COPY --chown=0:0 ci/install-board.sh /tmp/install-board.sh
+COPY --chown=0:0 out/shared/aw8697_haptic.bin /usr/lib/firmware/updates/aw8697_haptic.bin
+COPY --chown=0:0 out/shared/sha256sums.txt out/shared/ssc.sha256 out/shared/NOTICE.md out/shared/MANIFEST.tsv /usr/share/doc/tb9707f-shared/
 RUN bash /tmp/install-board.sh && rm -f /tmp/install-board.sh
 COPY --chown=0:0 ci/configure-ota.py /tmp/configure-ota.py
 
