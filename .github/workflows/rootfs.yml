@@ -1,0 +1,67 @@
+name: Armada ARM64 rootfs
+on:
+  push:
+    branches: [main, ci/armada-v01]
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Signed TB-9707F OCI digest (leave empty for board checks only)
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  board:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile board components
+        run: |
+          mkdir check
+          gcc -O2 -static -Wall -Werror boot/init.c -o check/init
+          gcc -O2 -Wall packages/g3/g3.c -o check/tb9707f-g3
+          bash -n ci/export-rootfs.sh
+          bash -n ci/pack.sh
+          python3 -m py_compile ci/*.py
+          openssl pkey -pubin -in overlay/usr/share/tb9707f/ota.pub -noout
+      - name: Validate against the pinned Armada base
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+          base=$(awk '/^FROM /{print $2}' Containerfile)
+          [[ $base =~ ^ghcr.io/armada-os/armada@sha256:[a-f0-9]{64}$ ]]
+          sudo podman pull "$base"
+          id=$(sudo podman create "$base" /bin/true)
+          root=$(sudo podman mount "$id")
+          sudo bash ci/check-series.sh "$root"
+  image:
+    needs: board
+    if: github.event_name == 'workflow_dispatch' && inputs.digest != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v2.6.3
+      - name: Verify and deploy signed image
+        env:
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          [[ $DIGEST =~ ^sha256:[a-f0-9]{64}$ ]]
+          sudo apt-get update
+          sudo apt-get install -y podman e2fsprogs zstd
+          cosign verify --key overlay/usr/share/tb9707f/ota.pub "ghcr.io/shioumiusi/tb-9707f_armada@$DIGEST" > /dev/null
+          sudo bash ci/export-rootfs.sh "$DIGEST"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ github.event.repository.name }}-arm64-${{ github.run_id }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
